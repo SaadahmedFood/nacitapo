@@ -1,0 +1,476 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nacita Autocar - Price Search</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --primary-color: #10b981;
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-color: #e2e8f0;
+            --error-color: #ef4444;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            direction: rtl;
+        }
+
+        .container { max-width: 800px; margin: 0 auto; padding: 1rem; }
+
+        /* Header & Search */
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--bg-secondary); padding: 1rem; border-radius: 16px;
+            margin-bottom: 2rem; border: 1px solid var(--border-color);
+        }
+        .theme-toggle { background: none; border: 1px solid var(--border-color); width: 40px; height: 40px; border-radius: 10px; cursor: pointer; font-size: 1.2rem; }
+        .brand-text h1 { margin: 0; font-size: 1.5rem; color: var(--primary-color); }
+        .subtitle { font-size: 0.8rem; color: var(--text-secondary); }
+
+        .search-box { display: flex; gap: 0.5rem; background: var(--bg-secondary); padding: 0.5rem; border-radius: 12px; border: 2px solid var(--border-color); }
+        .search-input-wrapper { flex: 1; position: relative; }
+        .search-input { width: 100%; border: none; background: transparent; padding: 0.8rem; font-family: 'Cairo'; font-size: 1rem; color: var(--text-primary); outline: none; }
+        .clear-btn { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--error-color); display: none; font-size: 1.2rem; }
+        .search-btn { background: var(--primary-gradient); color: white; border: none; padding: 0 1.5rem; border-radius: 8px; font-family: 'Cairo'; cursor: pointer; }
+        .search-history { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+        .history-chip { background: var(--bg-secondary); padding: 0.2rem 0.8rem; border-radius: 20px; font-size: 0.85rem; cursor: pointer; border: 1px solid var(--border-color); }
+
+        /* Result Card */
+        .result-card {
+            background: var(--bg-secondary); border-radius: 12px; margin-bottom: 1rem;
+            border: 1px solid var(--border-color); overflow: hidden;
+        }
+        .card-main-info { padding: 1rem; position: relative; }
+        .expand-icon { position: absolute; top: 1rem; left: 1rem; color: var(--text-secondary); transition: 0.3s; }
+        .article-code { color: var(--primary-color); font-weight: bold; display: block; }
+        .article-description { font-weight: bold; margin: 0.5rem 0; font-size: 1.1rem; line-height: 1.4; }
+        .badges-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+        /* Summary Badges */
+        .summary-badge { padding: 4px 12px; border-radius: 6px; font-size: 0.9rem; font-weight: 700; }
+        .summary-badge.available { background: rgba(16, 185, 129, 0.15); color: #047857; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .summary-badge.reserved { background: rgba(245, 158, 11, 0.15); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .summary-badge.empty { background: rgba(203, 213, 225, 0.3); color: #64748b; }
+
+        /* Stock List (Dropdown) */
+        .sites-list { background: var(--bg-primary); padding: 0 1rem; border-top: 1px dashed var(--border-color); }
+        .site-row { 
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.8rem 0; border-bottom: 1px solid var(--border-color); 
+        }
+        .site-row:last-child { border-bottom: none; }
+        .site-name { font-weight: 600; color: var(--text-secondary); font-size: 0.95rem; }
+
+        /* Pills */
+        .stock-pills-container { display: flex; gap: 8px; }
+        .stock-pill {
+            display: flex; align-items: center; gap: 6px;
+            padding: 2px 8px; border-radius: 6px; font-size: 0.85rem;
+            border: 1px solid transparent;
+        }
+        .stock-pill.available { background: rgba(16, 185, 129, 0.1); color: #059669; border-color: rgba(16, 185, 129, 0.2); }
+        .stock-pill.reserved { background: rgba(245, 158, 11, 0.1); color: #d97706; border-color: rgba(245, 158, 11, 0.2); }
+
+        .stock-pill .lbl { font-weight: 600; font-size: 0.75rem; opacity: 0.8; }
+        .stock-pill .val { font-weight: 800; font-size: 1rem; }
+
+        /* Prices */
+        .prices-container { background: var(--bg-primary); padding: 0.5rem; border-top: 1px solid var(--border-color); }
+        .price-item { display: flex; justify-content: space-between; align-items: center; background: var(--bg-secondary); padding: 0.8rem; margin-bottom: 0.5rem; border-radius: 8px; cursor: pointer; border: 1px solid var(--border-color); }
+        .price-item.cheapest { border-color: var(--primary-color); background: rgba(16, 185, 129, 0.05); }
+        .price-info-col { display: flex; flex-direction: column; gap: 2px; }
+        .price-sheet { font-size: 0.9rem; color: var(--text-secondary); }
+        .price-date { font-size: 0.75rem; color: #64748b; display: block; }
+        .price-value { font-weight: bold; font-size: 1.2rem; }
+
+        /* Modal & UI */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; backdrop-filter: blur(2px); z-index: 100; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--bg-secondary); padding: 1.5rem; border-radius: 16px; width: 90%; max-width: 400px; }
+        .modal-header { display: flex; justify-content: space-between; margin-bottom: 1rem; }
+        .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-primary); }
+        .calc-sheet-badge { background: var(--primary-color); color: white; padding: 2px 10px; border-radius: 10px; font-size: 0.8rem; }
+        .calc-row { display: flex; justify-content: space-between; margin: 1rem 0; font-weight: bold; }
+        .calc-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; background: var(--bg-primary); padding: 1rem; border-radius: 12px; }
+        .input-group label { display: block; font-size: 0.8rem; margin-bottom: 0.5rem; color: var(--text-secondary); }
+        .input-group input { width: 100%; padding: 0.5rem; text-align: center; font-size: 1.1rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary); }
+        .total-section { text-align: center; margin-top: 1rem; border-top: 2px dashed var(--border-color); padding-top: 1rem; }
+        .total-price { font-size: 1.8rem; font-weight: 900; color: var(--primary-color); display: block; }
+        .loading-container, .error-container, .empty-state { text-align: center; padding: 2rem; color: var(--text-secondary); }
+        .retry-btn { margin-top: 1rem; padding: 0.5rem 1rem; background: var(--bg-secondary); border: 1px solid var(--error-color); color: var(--error-color); border-radius: 8px; cursor: pointer; }
+        
+        /* Spinner */
+        .spinner {
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .bg-animation { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; overflow: hidden; pointer-events: none; }
+        .circle { position: absolute; border-radius: 50%; background: var(--primary-gradient); opacity: 0.05; }
+        .circle-1 { width: 300px; height: 300px; top: -100px; right: -100px; }
+        .circle-2 { width: 200px; height: 200px; bottom: -50px; left: -50px; }
+    </style>
+</head>
+<body>
+    <div class="bg-animation">
+        <div class="circle circle-1"></div>
+        <div class="circle circle-2"></div>
+    </div>
+
+    <div class="container">
+        <header class="header">
+            <button class="theme-toggle" id="themeToggle">
+                <span id="themeIcon">☀️</span>
+            </button>
+            <div class="logo">
+                <div class="brand-text">
+                    <h1>Nacita Autocar</h1>
+                    <span class="subtitle">By Injection</span>
+                </div>
+            </div>
+        </header>
+
+        <section class="search-section">
+            <div class="search-container">
+                <div class="search-box">
+                    <div class="search-input-wrapper">
+                        <input type="text" id="searchInput" class="search-input" placeholder="مثال: 195/65R15 أو بطارية 70" autocomplete="off">
+                        <button id="clearSearch" class="clear-btn">✕</button>
+                    </div>
+                    <button id="searchBtn" class="search-btn">بحث</button>
+                </div>
+                <div id="searchHistory" class="search-history"></div>
+            </div>
+        </section>
+
+        <!-- Loading -->
+        <div class="loading-container" id="loadingContainer" style="display: none;">
+            <div class="spinner"></div>
+            <p>جاري البحث...</p>
+        </div>
+
+        <!-- Error -->
+        <div class="error-container" id="errorContainer" style="display: none;">
+            <p id="errorMessage"></p>
+            <button class="retry-btn" onclick="handleSearch()">إعادة المحاولة</button>
+        </div>
+
+        <!-- Results -->
+        <section class="results-section" id="resultsSection" style="display: none;">
+            <div class="results-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2 style="margin: 0;">نتائج البحث</h2>
+                <span class="results-count" id="resultsCount" style="background: var(--bg-secondary); padding: 4px 10px; border-radius: 10px; font-size: 0.9rem; border: 1px solid var(--border-color);">0 نتيجة</span>
+            </div>
+            <div class="results-grid" id="resultsGrid"></div>
+        </section>
+
+        <div class="empty-state" id="emptyState">
+            <h3>جاهز للبحث</h3>
+            <p>أدخل بيانات البحث للبدء</p>
+        </div>
+    </div>
+
+    <!-- Calculator Modal -->
+    <div id="calculatorModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="margin: 0;">حاسبة السعر</h3>
+                <button class="close-btn" onclick="closeCalculator()">×</button>
+            </div>
+            <div style="text-align: center; margin-bottom: 1rem;">
+                <span class="calc-sheet-badge" id="calcSheetName">-</span>
+            </div>
+            <div class="calc-row">
+                <label>سعر الوحدة</label>
+                <span class="value price" id="calcUnitPrice">0</span>
+            </div>
+            <div class="calc-inputs">
+                <div class="input-group"><label>العدد</label><input type="number" id="calcQuantity" value="1"></div>
+                <div class="input-group"><label>الخصم %</label><input type="number" id="calcDiscount" value="0"></div>
+            </div>
+            <div class="total-section">
+                <label>الإجمالي</label>
+                <span class="total-price" id="calcTotal">0</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === تم تحديث الرابط الخاص بك بنجاح ===
+        const API_URL = "https://script.google.com/macros/s/AKfycbx5iHUP2E71r5uIKBwGeQE6FqCeKPT82NTBeIvCWxHrHp-Axb76VfpHW5Ta9U4cJuwm/exec"; 
+        
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const clearBtn = document.getElementById('clearSearch');
+        const historyContainer = document.getElementById('searchHistory');
+        const themeToggle = document.getElementById('themeToggle');
+
+        let currentCalcPrice = 0;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadHistory();
+            searchInput.focus();
+        });
+
+        function initTheme() {
+            const saved = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', saved);
+            updateThemeIcon(saved);
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme');
+            const next = current === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            updateThemeIcon(next);
+        });
+
+        function updateThemeIcon(theme) {
+            document.getElementById('themeIcon').textContent = theme === 'light' ? '🌙' : '☀️';
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            clearBtn.style.display = e.target.value ? 'block' : 'none';
+        });
+
+        clearBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            clearBtn.style.display = 'none';
+            searchInput.focus();
+        });
+
+        searchBtn.addEventListener('click', handleSearch);
+        searchInput.addEventListener('keypress', (e) => e.key === 'Enter' && handleSearch());
+
+        // === دالة البحث باستخدام Fetch للتواصل مع رابط API الخاص بك ===
+        async function handleSearch() {
+            const query = searchInput.value.trim();
+            if (!query) { showError('الرجاء إدخال نص البحث'); return; }
+
+            addToHistory(query);
+            showLoading();
+
+            try {
+                // إرسال الطلب لـ Google Apps Script باستخدام طريقة GET
+                const response = await fetch(`${API_URL}?query=${encodeURIComponent(query)}`, {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                
+                if (!response.ok) {
+                    throw new Error('فشل في الاتصال بالخادم');
+                }
+
+                const result = await response.json();
+                
+                if (result.success) { 
+                    displayResults(result.data); 
+                } else { 
+                    showError(result.message || 'خطأ غير معروف من الخادم'); 
+                }
+            } catch (error) {
+                showError('حدث خطأ في الاتصال: تأكد من صلاحيات الرابط (Anyone) - ' + error.message);
+            }
+        }
+
+        function hideAll() {
+            document.getElementById('loadingContainer').style.display = 'none';
+            document.getElementById('errorContainer').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+        }
+
+        function showLoading() {
+            hideAll();
+            document.getElementById('loadingContainer').style.display = 'block';
+        }
+
+        function showError(msg) {
+            hideAll();
+            document.getElementById('errorMessage').textContent = msg;
+            document.getElementById('errorContainer').style.display = 'block';
+        }
+
+        function displayResults(results) {
+            hideAll();
+            if (!results || results.length === 0) { showError('لا توجد نتائج مطابقة'); return; }
+
+            document.getElementById('resultsSection').style.display = 'block';
+            document.getElementById('resultsCount').textContent = `${results.length} نتيجة`;
+            
+            const grid = document.getElementById('resultsGrid');
+            grid.innerHTML = '';
+            
+            results.forEach((item, index) => {
+                grid.appendChild(createResultCard(item, index));
+            });
+        }
+
+        function createResultCard(data, index) {
+            const el = document.createElement('div');
+            el.className = 'result-card';
+            
+            const hasAnyStock = data.stocks && data.stocks.length > 0;
+            
+            let stockListHTML = '';
+            if (hasAnyStock) {
+                stockListHTML = `
+                <div class="sites-list" id="sites-${index}" style="display:none;">
+                    ${data.stocks.map(stock => `
+                        <div class="site-row">
+                            <div class="site-name">${escapeHtml(stock.site)}</div>
+                            <div class="stock-pills-container">
+                                ${stock.unrestricted > 0 ? 
+                                    `<div class="stock-pill available">
+                                        <span class="lbl">متاح</span>
+                                        <span class="val">${stock.unrestricted}</span>
+                                     </div>` : ''}
+                                
+                                ${stock.restricted > 0 ? 
+                                    `<div class="stock-pill reserved">
+                                        <span class="lbl">أونلاين</span>
+                                        <span class="val">${stock.restricted}</span>
+                                     </div>` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>`;
+            }
+
+            let pricesHTML = '';
+            if (data.prices && data.prices.length > 0) {
+                pricesHTML = `<div class="prices-container">
+                    ${data.prices.map((p, i) => `
+                        <div class="price-item ${i === 0 ? 'cheapest' : ''}" 
+                             onclick="openCalculator(${p.price}, '${escapeHtml(p.sheetName)}', event)">
+                            <div class="price-info-col">
+                                <span class="price-sheet">${escapeHtml(p.sheetName)}</span>
+                                ${p.lastUpdate ? `<span class="price-date">📅 ${p.lastUpdate}</span>` : ''}
+                            </div>
+                            <span class="price-value">${formatNumber(p.price)} ج.م</span>
+                        </div>
+                    `).join('')}
+                </div>`;
+            } else {
+                pricesHTML = '<div class="prices-container" style="color:#ef4444;padding:10px;">غير مسعر</div>';
+            }
+
+            el.innerHTML = `
+                <div class="card-main-info" onclick="${hasAnyStock ? `toggleSites(${index})` : ''}" style="${hasAnyStock ? 'cursor:pointer' : ''}">
+                    ${hasAnyStock ? '<span class="expand-icon">▼</span>' : ''}
+                    
+                    <div class="article-description" style="font-size:1.15rem; margin-bottom:5px;">${escapeHtml(data.description)}</div>
+                    <span class="article-code" style="font-size:0.9rem; color:var(--text-secondary); opacity:0.8;">${escapeHtml(data.article)}</span>
+                    
+                    <div class="badges-row" style="margin-top:10px;">
+                        ${data.totalUnrestricted > 0 ? 
+                          `<span class="summary-badge available">متاح: ${data.totalUnrestricted}</span>` : 
+                          (data.totalRestricted === 0 ? '<span class="summary-badge empty">غير متوفر</span>' : '')}
+
+                        ${data.totalRestricted > 0 ? 
+                          `<span class="summary-badge reserved">أونلاين: ${data.totalRestricted}</span>` : ''}
+                    </div>
+                </div>
+                ${stockListHTML}
+                ${pricesHTML}
+            `;
+            return el;
+        }
+
+        function toggleSites(index) {
+            const list = document.getElementById(`sites-${index}`);
+            const icon = list.parentElement.querySelector('.expand-icon');
+            
+            if (list.style.display === 'block') {
+                list.style.display = 'none';
+                if(icon) icon.style.transform = 'rotate(0deg)';
+            } else {
+                list.style.display = 'block';
+                if(icon) icon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        function escapeHtml(str) { return str ? String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;") : ''; }
+        function formatNumber(num) { return new Intl.NumberFormat('ar-EG').format(num); }
+
+        function loadHistory() {
+            const h = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+            renderHistory(h);
+        }
+        function addToHistory(term) {
+            let h = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+            h = h.filter(x => x !== term);
+            h.unshift(term);
+            if(h.length > 5) h.pop();
+            localStorage.setItem('searchHistory', JSON.stringify(h));
+            renderHistory(h);
+        }
+        function renderHistory(h) {
+            historyContainer.innerHTML = '';
+            h.forEach(term => {
+                const chip = document.createElement('div');
+                chip.className = 'history-chip';
+                chip.textContent = term;
+                chip.onclick = () => { searchInput.value = term; handleSearch(); };
+                historyContainer.appendChild(chip);
+            });
+        }
+
+        const modal = document.getElementById('calculatorModal');
+        const cQty = document.getElementById('calcQuantity');
+        const cDisc = document.getElementById('calcDiscount');
+
+        window.openCalculator = function(price, sheet, e) {
+            e && e.stopPropagation();
+            currentCalcPrice = parseFloat(price);
+            document.getElementById('calcUnitPrice').textContent = formatNumber(currentCalcPrice);
+            document.getElementById('calcSheetName').textContent = sheet;
+            cQty.value = 1;
+            cDisc.value = 0;
+            calcTotal();
+            modal.classList.add('active');
+        };
+        window.closeCalculator = () => modal.classList.remove('active');
+
+        function calcTotal() {
+            const q = parseFloat(cQty.value) || 0;
+            const d = parseFloat(cDisc.value) || 0;
+            const tot = (currentCalcPrice * q) * (1 - d/100);
+            document.getElementById('calcTotal').textContent = formatNumber(Math.round(tot));
+        }
+        [cQty, cDisc].forEach(el => el.addEventListener('input', calcTotal));
+    </script>
+</body>
+</html>
